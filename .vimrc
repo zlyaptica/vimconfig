@@ -3,8 +3,6 @@ set shell=/bin/bash
 set nocompatible              " be iMproved, required
 filetype off                  " required
 set tags=./tags,tags;         " tags for CTRL-] CTRL-T
-set path=.,src/**             " for cmd gf: search files in current dir and src/
-set suffixesadd=.py
 
 " set the runtime path to include Vundle and initialize
 set rtp+=~/.vim/bundle/Vundle.vim
@@ -14,6 +12,11 @@ call vundle#begin()
 
 " let Vundle manage Vundle, required
 Plugin 'VundleVim/Vundle.vim'
+
+Plugin 'preservim/nerdtree'
+Plugin 'yegappan/lsp'
+" Plugin 'dense-analysis/ale'
+" Plugin 'ludovicchabant/vim-gutentags'
 
 Plugin 'sheerun/vim-polyglot'
 
@@ -27,8 +30,16 @@ Plugin 'tpope/vim-repeat'
 Plugin 'junegunn/fzf'
 Plugin 'junegunn/fzf.vim'
 
+Plugin 'xuhdev/vim-latex-live-preview'
+Plugin 'lervag/vimtex'
+
 "   Plugin 'LaTeX-Box-Team/LaTeX-Box'
+" Python
 Plugin 'davidhalter/jedi-vim'
+
+" Typescript
+" Plugin 'kristijanhusak/vim-js-file-import'
+" Plugin 'Quramy/tsuquyomi'
 
 Plugin 'joshdick/onedark.vim'
 Plugin 'flazz/vim-colorschemes'
@@ -56,9 +67,21 @@ set clipboard=unnamedplus
 set encoding=utf-8 " устанавливаем кодировку utf-8
 set fileencodings=utf-8 " поддержка кодировки для файлов
 
-filetype on
-filetype plugin on
-filetype indent on
+" автокомплиты
+" set omnifunc=ale#completion#OmniFunc
+" set completeopt=menuone,noselect
+" set signcolumn=yes
+" autocmd FileType python setlocal omnifunc=jedi#completions
+" autocmd FileType javascript,typescript setlocal omnifunc=ale#completion#OmniFunc
+" autocmd FileType tex setlocal omnifunc=vimtex#complete#omnifunc
+" set omnifunc=syntaxcomplete#Complete  " fallback
+
+" форматирование кода перед сохранением
+" autocmd BufWritePre *.ts,*.tsx,*.js !prettier --write % 
+
+" filetype on
+" filetype plugin on
+" filetype indent on
 syntax on
 
 colorscheme onedark
@@ -84,14 +107,19 @@ nnoremap * *N " по звездочки подсвечивате текущее 
 " Clear the search highlight in normal mode
 nnoremap <C-F9> :nohlsearch<CR><Esc> 
 
-" Настройки табов (для питона)
-set expandtab                  " Заменяем табуляции на пробелы
-set tabstop=4                  " Количество пробелов для табуляции
-set shiftwidth=4               " Количество пробелов при автодобавлении отступов
-set softtabstop=4              " Количество пробелов при автотабуляции
+" Настройки табов
+" set expandtab                  " Заменяем табуляции на пробелы
+" set tabstop=4                  " Количество пробелов для табуляции
+" set shiftwidth=4               " Количество пробелов при автодобавлении отступов
+" set softtabstop=4              " Количество пробелов при автотабуляции
 
 set smarttab                   " Умное поведение табуляции
 set smartindent                " Умное выравнивание для кода
+set expandtab                  " Пробелы вместо табов
+
+autocmd FileType python  setlocal tabstop=4 shiftwidth=4 softtabstop=4
+autocmd FileType javascript setlocal tabstop=2 shiftwidth=2 softtabstop=2
+autocmd FileType typescript setlocal tabstop=2 shiftwidth=2 softtabstop=2
 
 " Navigate with <Ctrl>hjkl in INSERT mode
 inoremap <C-h> <C-o>h
@@ -153,9 +181,65 @@ inoremap <right> <nop>
 set langmap=ФИСВУАПРШОЛДЬТЩЗЙКЫЕГМЦЧНЯ;ABCDEFGHIJKLMNOPQRSTUVWXYZ,фисвуапршолдьтщзйкыегмцчня;abcdefghijklmnopqrstuvwxyz
 
 " PLUGINS
+    
+    " jedi 
+    let g:jedi#completions_enabled = 1
+    let g:jedi#popup_on_dot = 1
+    
+    " ale
+    " nnoremap K <cmd>ALEHover<CR>
+    " nnoremap <leader>gd <cmd>ALEGoToDefinition<CR>
+    " nnoremap <leader>gr <cmd>ALEFindReferences<CR>
+    " nnoremap <leader>ca <cmd>ALECodeAction<CR>
+
+    " let g:ale_completion_enabled = 1
+
+    " let g:ale_fix_on_save = 1
+    " let g:ale_fixers = {
+    " \   'javascript': ['prettier'],
+    " \   'typescript': ['prettier'],
+    " \   'typescriptreact': ['prettier'],
+    " \}
 
     " NerdCommenter
     let g:NERDSpaceDelims = 1
+
+    " nerdtree
+    nnoremap <leader>n :NERDTreeFocus<CR>
+    nnoremap <C-n> :NERDTree<CR>
+    nnoremap <C-b> :NERDTreeToggle<CR>
+    nnoremap <C-f> :NERDTreeFind<CR>
+
+    let NERDTreeMinimalUI = 1
+    let NERDTreeDirArrows = 1
+    let NERDTreeShowHidden = 1
+
+    " Exit Vim if NERDTree is the only window remaining in the only tab.
+    autocmd BufEnter * if tabpagenr('$') == 1 && winnr('$') == 1 && exists('b:NERDTree') && b:NERDTree.isTabTree() | call feedkeys(":quit\<CR>:\<BS>") | endif
+
+    " Close the tab if NERDTree is the only window remaining in it.
+    autocmd BufEnter * if winnr('$') == 1 && exists('b:NERDTree') && b:NERDTree.isTabTree() | call feedkeys(":quit\<CR>:\<BS>") | endif
+
+    " If another buffer tries to replace NERDTree, put it in the other window, and bring back NERDTree.
+    autocmd BufEnter * if winnr() == winnr('h') && bufname('#') =~ 'NERD_tree_\d\+' && bufname('%') !~ 'NERD_tree_\d\+' && winnr('$') > 1 |
+        \ let buf=bufnr() | buffer# | execute "normal! \<C-W>w" | execute 'buffer'.buf | endif
+
+    " Start NERDTree when Vim is started without file arguments.
+    autocmd StdinReadPre * let s:std_in=1
+    autocmd VimEnter * if argc() == 0 && !exists('s:std_in') | NERDTree | endif
+
+    " lsp
+    let g:lsp_auto_enable = 1
+    " Python language server
+    call LspAddServer([#{name: 'pyright',
+         \   filetype: 'python',
+         \   path: '/usr/bin/pyright',
+         \   args: ['--stdio'],
+         \   workspaceConfig: #{
+         \     python: #{
+         \       pythonPath: '/usr/bin/python3'
+         \   }}
+     \ }])
 
     " fzf
     " Поиск выделенного текста через fzf
@@ -166,3 +250,10 @@ set langmap=ФИСВУАПРШОЛДЬТЩЗЙКЫЕГМЦЧНЯ;ABCDEFGHIJKLMNO
       \ 'ctrl-s': 'split',
       \ 'ctrl-v': 'vsplit'
       \ }
+
+    " vimtex
+    let g:vimtex_view_method = 'general'
+    let g:vimtex_view_general_viewer = 'evince'
+    let g:vimtex_view_general_options = '@pdf'
+    " let g:vimtex_view_general_options = '--unique file:@pdf\#src:@line@tex'
+    
